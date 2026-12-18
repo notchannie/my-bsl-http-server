@@ -1,0 +1,44 @@
+include("lib/socket.bzg");
+
+if (socket_init() < 0) {
+    print("Socket initialization failed");
+} else {
+    var server = socket_create();
+
+    if (socket_bind(server, 0, 8080) < 0) {
+        print("Socket bind failed");
+    } else if (socket_listen(server, 5) < 0) {
+        print("Socket listen failed");
+    } else {
+        print("HTTP server running at port 8080");
+
+        while (1) {
+            var client = socket_accept(server);
+            var data = socket_read(client, 1024);
+
+            print("Received Request:");
+            print(data);
+
+            var BODY = "";
+            var HTTP = "";
+
+            if (sizeof(data) >= 6 && data[4] == "/" && data[5] == " ") {
+                BODY = "<html><body><h1>Home Page</h1><p>Welcome to my BSL HTTP Server!</p><a href='/about'>About</a></body></html>";
+                HTTP = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: " + sizeof(BODY) + "\r\nConnection: close\r\n\r\n";
+            } else if (sizeof(data) >= 11 && data[4] == "/" && data[5] == "a" && data[6] == "b" && data[7] == "o" && data[8] == "u" && data[9] == "t" && data[10] == " ") {
+                BODY = "<html><body><h1>About Page</h1><p>This server was built using Bonezegei Scripting Language.</p><a href='/'>Home</a></body></html>";
+                HTTP = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: " + sizeof(BODY) + "\r\nConnection: close\r\n\r\n";
+            } else {
+                BODY = "<html><body><h1>404 Not Found</h1><p>The requested page does not exist.</p><a href='/'>Home</a></body></html>";
+                HTTP = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: " + sizeof(BODY) + "\r\nConnection: close\r\n\r\n";
+            }
+
+            socket_write(client, HTTP + BODY, sizeof(HTTP + BODY));
+            socket_close(client);
+            gc();
+        }
+    }
+
+    socket_close(server);
+    socket_cleanup();
+}
